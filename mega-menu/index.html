@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;box-sizing:border-box;font:400 18px/1.5 system-ui,sans-serif;color:#15171c;background:#fff;text-align:center}h1{font-size:28px;line-height:1.2;margin:0 0 8px}p{margin:0;max-width:34em}</style>
+</head>
+<body>
+<main><h1>Design review</h1><p id="m" role="status">Opening the designs...</p></main>
+<script>
+(async () => {
+  const say = t => document.getElementById('m').textContent = t, S = 'review-key:mega-menu', enc = new TextEncoder(), ok = /^[\w-]{22}(\.[\w-]{22})?$/;
+  const full = 'Please open the full link you got. It has a long code at the end.';
+  let k = location.hash.slice(1); if (!ok.test(k)) try { k = localStorage.getItem(S) || ''; } catch { k = ''; }
+  if (!ok.test(k)) return say(full);
+  const [team, own] = k.split('.'), sha = t => crypto.subtle.digest('SHA-256', enc.encode(t)), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  let raw, plain;
+  try { const r = await fetch('design.bin?v=4b6978313059'); if (!r.ok) throw 0; raw = await r.arrayBuffer(); } catch { return say('The designs could not load. Check your internet connection and reload the page.'); }
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await crypto.subtle.importKey('raw', await sha('design:' + team), 'AES-GCM', false, ['decrypt']), raw.slice(12)); } catch { return say(full); }
+  try { localStorage.setItem(S, k); } catch { }
+  const n = new DataView(plain).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(plain, 4, n))), url = {}; let at = 4 + n;
+  for (const [f, type, len] of h.files) { url[f] = URL.createObjectURL(new Blob([new Uint8Array(plain, at, len)], { type })); at += len; }
+  window.REVIEW_API = { ...h.api, token: hex(await sha('api:' + (own || team))), own: !!own };
+  const page = h.html.replace(/img\/[\w.-]+\.\w+/g, f => url[f] || f);
+  document.open(); document.write(page); document.close();
+})();
+</script>
+</body>
+</html>
