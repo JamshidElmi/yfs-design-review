@@ -18,7 +18,7 @@
   if (!ok.test(k)) return say(full);
   const [team, own] = k.split('.'), sha = t => crypto.subtle.digest('SHA-256', enc.encode(t)), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   let raw, plain;
-  try { const r = await fetch('design.bin?v=71b01f12a5bc'); if (!r.ok) throw 0; raw = await r.arrayBuffer(); } catch { return say('The designs could not load. Check your internet connection and reload the page.'); }
+  try { const r = await fetch('design.bin?v=207b15a5e466'); if (!r.ok) throw 0; raw = await r.arrayBuffer(); } catch { return say('The designs could not load. Check your internet connection and reload the page.'); }
   try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await crypto.subtle.importKey('raw', await sha('design:' + team), 'AES-GCM', false, ['decrypt']), raw.slice(12)); } catch { return say(full); }
   try { localStorage.setItem(S, k); } catch { }
   const n = new DataView(plain).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(plain, 4, n))), url = {}; let at = 4 + n;
